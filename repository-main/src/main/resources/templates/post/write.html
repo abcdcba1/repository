@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Create New Post</title>
+</head>
+<body>
+    <h1>Create New Post</h1>
+    <p><a href="/post/findall">Back to List</a></p>
+
+    <form id="writeForm">
+        <p>Email</p>
+        <input type="text" id="writer_email" name="email" readonly style="background-color: #eee; outline: none;">
+
+        <p>Title</p>
+        <input type="text" id="title" name="title" style="width:80%" required />
+
+        <p>Content</p>
+        <textarea id="content" rows="10" name="content" style="width:100%" required></textarea>
+
+        <p>
+            <button type="button" id="submitBtn">Submit</button>
+            <button type="button" onclick="location.href='/post/findall'">Cancel</button>
+        </p>
+    </form>
+
+    <script>
+        //Loading email
+        document.addEventListener("DOMContentLoaded", async function() {
+            try {
+                const response = await fetch('/api/auth/status');
+                const data = await response.json();
+
+                if (data.isLoggedIn) {
+                    document.querySelector("#writer_email").value = data.email;
+                } else {
+                    alert("Login required.");
+                    location.href = "/member/login";
+                }
+            } catch (error) {
+                console.error("Auth check failed", error);
+            }
+
+            document.querySelector("#submitBtn").addEventListener("click", async function() {
+            const title = document.querySelector("#title").value;
+            const content = document.querySelector("#content").value;
+            const email = document.querySelector("#writer_email").value;
+
+            if(!title || !content) {
+                alert("Please fill all fields.");
+                return;
+            }
+
+            const formData = new URLSearchParams();
+            formData.append('email', email);
+            formData.append('title', title);
+            formData.append('content', content);
+
+            try {
+                const res = await fetch('/post/data/write', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    alert("Post created successfully.");
+                    
+                    location.href = "/post/find/" + data.postSeq; 
+                } else {
+                    alert("Failed to create post.");
+                }
+            } catch (err) {
+                console.error("Write error:", err);
+            }
+        });
+        });
+    </script>
+</body>
+</html>

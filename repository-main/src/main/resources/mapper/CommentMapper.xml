@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.abc.comment.mapper.CommentMapper">
+
+    <insert id="insert" parameterType="com.example.abc.comment.dto.write.CommentWriteResponseDTO">
+        <selectKey keyProperty="commentSeq" resultType="java.lang.Integer" order="BEFORE">
+            select SEQ_COMMENT.NEXTVAL from dual
+        </selectKey>
+        <![CDATA[
+            insert into "COMMENT"
+                (COMMENT_SEQ, POST_SEQ, EMAIL, CONTENT)
+            values
+                (#{commentSeq}, #{postSeq}, #{content}, #{email})
+        ]]>
+    </insert>
+
+    <select id="select" resultType="com.example.abc.comment.dto.find.CommentFindResponseDTO">
+        <![CDATA[
+        select
+            COMMENT_SEQ as commentSeq,
+            POST_SEQ    as postSeq,
+            EMAIL       as email,
+            CONTENT     as content,
+            INSERT_DT   as insertDt
+        from
+            "COMMENT"
+        where
+            COMMENT_SEQ = #{commentSeq}
+        ]]>
+    </select>
+
+    <select id="selectAll" parameterType="com.example.abc.comment.dto.find.CommentFindAllRequestDTO"
+            resultType="com.example.abc.comment.dto.find.CommentFindResponseDTO">
+        <![CDATA[
+        select
+            COMMENT_SEQ as commentSeq,
+            POST_SEQ    as postSeq,
+            EMAIL       as email,
+            CONTENT     as content,
+            INSERT_DT   as insertDt
+        from
+            "COMMENT"
+        where
+            POST_SEQ = #{postSeq}
+        order by
+            COMMENT_SEQ desc
+        offset #{offset} rows fetch next #{size} rows only
+        ]]>
+    </select>
+
+    <update id="update" parameterType="com.example.abc.comment.dto.edit.CommentEditRequestDTO">
+        <![CDATA[
+        update "COMMENT"
+        set
+            CONTENT = #{content}
+        where
+            COMMENT_SEQ = #{commentSeq}
+        ]]>
+    </update>
+
+    <delete id="delete">
+        <![CDATA[
+        delete from "COMMENT"
+        where
+            COMMENT_SEQ = #{commentSeq}
+        ]]>
+    </delete>
+
+    <select id="countAll" resultType="int">
+        select count(*) from "COMMENT"
+    </select>
+
+</mapper>

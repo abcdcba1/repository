@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Post</title>
+</head>
+<body>
+    <form id="editForm">
+        <h1><a href="/post/findall">Main page</a></h1>
+        
+        <p>Posting Number : 
+            <span id="displayPostSeq"></span> 
+            <input type="hidden" id="postSeq" name="postSeq" />
+        </p>
+
+        <p>Writer : 
+            <input type="text" id="postEmail" name="email" readonly style="border:none; outline:none; background-color:#eee;">
+        </p>
+
+        <p>TITLE : 
+            <input type='text' id="postTitle" name='title' style='width:80%' />
+        </p>
+        
+        <p>CONTENT :
+            <textarea id="postContent" rows="10" name="content" style="width:100%"></textarea>
+        </p>
+        
+        <p>Inserted Date : 
+            <span id="displayDate"></span>
+        </p>
+        
+        <p>
+            <input type="submit" value="Edit post" />
+            <button type="button" onclick="history.back()">Cancel</button>
+        </p>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function() {
+            let currentUser = "";
+            
+            try {
+                const authRes = await fetch('/api/auth/status');
+                const authData = await authRes.json();
+                if (authData.isLoggedIn) {
+                    currentUser = authData.email;
+                } else {
+                    alert("Authentication required.");
+                    location.href = "/member/login";
+                    return;
+                }
+            } catch (err) {
+                console.error("Auth check failed");
+            }
+
+            const pathSegments = window.location.pathname.split('/');
+            const postSeq = pathSegments[pathSegments.length - 1];
+
+            if (!postSeq || isNaN(postSeq)) {
+                alert("Invalid Access.");
+                location.href = "/post/findall";
+                return;
+            }
+
+            try {
+                const res = await fetch('/post/data/find/' + postSeq); 
+                
+                if (!res.ok) throw new Error("Post not found");
+                
+                const post = await res.json();
+
+                if (post.email !== currentUser) {
+                    alert("You are not the writer.");
+                    location.href = "/post/findall";
+                    return;
+                }
+
+                document.getElementById('displayPostSeq').innerText = post.postSeq;
+                document.getElementById('postSeq').value = post.postSeq;
+                document.getElementById('postEmail').value = post.email;
+                document.getElementById('postTitle').value = post.title;
+                document.getElementById('postContent').value = post.content;
+                document.getElementById('displayDate').innerText = post.insertDt || "No Date";
+
+            } catch (err) {
+                console.error(err);
+                alert("Failed to load post data.");
+                location.href = "/post/findall";
+            }
+
+            document.getElementById('editForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const formData = new URLSearchParams(new FormData(this));
+                try {
+                    const response = await fetch('/post/data/edit/' + postSeq, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData
+                    });
+                    
+                    const result = await response.text();
+                    if(result === "Success") {
+                        alert("Edit Successful");
+                        location.href = "/post/findall";
+                    } else {
+                        alert("Edit failed: " + result);
+                    }
+                } catch (error) {
+                    alert("Error during update");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.abc.post.mapper.PostMapper">
+
+    <insert id="insert" parameterType="com.example.abc.post.dto.write.PostWriteResponseDTO">
+        <selectKey keyProperty="postSeq" resultType="java.lang.Integer" order="BEFORE">
+            select SEQ_POST.NEXTVAL from dual
+        </selectKey>
+        <![CDATA[
+        insert into POST
+            (POST_SEQ, EMAIL, TITLE, CONTENT)
+        values
+            (#{postSeq}, #{email}, #{title}, #{content})
+        ]]>
+    </insert>
+
+    <select id="select" parameterType="java.lang.Integer" resultType="com.example.abc.post.dto.find.PostFindResponseDTO">
+    <![CDATA[
+        select
+            POST_SEQ as postSeq,
+            EMAIL as email,
+            TITLE as title,
+            TO_CHAR(CONTENT) as content,
+            INSERT_DT as insertDt
+        from
+            POST
+        where
+            POST_SEQ = #{postSeq}
+    ]]>
+    </select>
+    <!-- TO_CHAR() -> varchar2-->
+
+    <!--Reulst map、データベースの結果(Type)をJavaのタイプに変換する機能-->
+    <resultMap id="selectListResultMap" type="com.example.abc.post.dto.find.PostFindResponseDTO">
+        <result column="POST_SEQ" property="postSeq" jdbcType="INTEGER" javaType="int" />
+        <result column="EMAIL" property="email" jdbcType="NVARCHAR" javaType="String" />
+        <result column="TITLE" property="title" jdbcType="NVARCHAR" javaType="String" />
+        <result column="CONTENT" property="content" jdbcType="NVARCHAR" javaType="String" />
+        <result column="INSERT_DT" property="insertDt" jdbcType="TIMESTAMP" javaType="java.time.LocalDateTime" />
+    </resultMap>
+
+    <select id="selectAll" parameterType="com.example.abc.post.dto.find.PostFindAllRequestDTO" resultMap="selectListResultMap">
+    <![CDATA[
+    select
+        POST_SEQ,
+        EMAIL,
+        TITLE,
+        TO_CHAR(CONTENT),
+        INSERT_DT
+    from
+        POST
+    where 
+        1 = 1
+    ]]>
+    <!--
+    <if test="search != null and search != ''">
+        and (TITLE like '%'||#{search}||'%' or CONTENT like '%'||#{search}||'%')
+    </if>
+    -->
+        order by POST_SEQ desc
+        offset #{offset} rows fetch next #{size} rows only
+    </select>
+    <!--ANDが成功か失敗か知らない為、WHERE 1 = 1がある-->
+    <!--dto objectのmethod名で作動されるgetOffset(), getSize()-->
+    
+    <update id="update" parameterType="com.example.abc.post.dto.edit.PostEditRequestDTO">
+    <![CDATA[
+    update POST
+    set
+        TITLE = #{title},
+        CONTENT = #{content}
+    where
+        POST_SEQ = #{postSeq}
+    ]]>
+    </update>
+
+    <delete id="delete" parameterType="java.lang.Integer">
+    <![CDATA[
+    delete from POST
+    where
+        POST_SEQ = #{postSeq}
+    ]]>
+    </delete>
+
+    <select id="countAll" resultType="int">
+        select count(*) from POST
+    </select>
+
+</mapper>

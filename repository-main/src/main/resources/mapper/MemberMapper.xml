@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.abc.member.mapper.MemberMapper">
+
+    <insert id="insert" parameterType="com.example.abc.member.dto.write.MemberWriteResponseDTO">
+        <selectKey keyProperty="usersSeq" resultType="long" order="BEFORE">
+            select 
+                SEQ_USERS.NEXTVAL FROM DUAL
+        </selectKey>
+        insert into 
+            USERS (USERS_SEQ, EMAIL, PASSWORD)
+        values 
+            (#{usersSeq}, #{email}, #{password})
+    </insert>
+
+    <select id="select" resultType="com.example.abc.member.dto.find.MemberFindResponseDTO">
+        select 
+            USERS_SEQ, EMAIL, PASSWORD
+        from 
+            USERS
+        where 
+            email = #{email}
+    </select>
+
+    <update id="update" parameterType="com.example.abc.member.dto.edit.MemberEditRequestDTO">
+        update
+            USERS
+        set
+            PASSWORD = #{password}
+        where
+            EMAIL = #{email}
+    </update>
+
+    <delete id="delete" parameterType="com.example.abc.member.dto.edit.MemberEditRequestDTO">
+        delete from
+            USERS
+        where
+            EMAIL = #{email}
+    </delete>
+
+</mapper>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <a href="/member/signup">signup</a>
+    <a href="/">mainpage</a>
+    <h2>Login Page</h2>
+    
+    <form id="loginForm">
+        <input id="email" type="text" name="email" placeholder="email" />
+        <input id="password" type="password" name="password" placeholder="password" />
+        <button type="button" onclick="doLogin()">Login</button>
+    </form>
+
+    <script>
+      function doLogin() {
+      const params = new URLSearchParams();
+      params.append('email', document.getElementById('email').value);
+      params.append('password', document.getElementById('password').value);
+
+      fetch('/member/loginProcess', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: params
+      })
+      .then(res => {
+          if (res.ok) {
+              location.href = "/post/findall"; 
+          } else {
+              alert("failed");
+          }
+      });
+  }
+    </script>
+</body>
+</html>

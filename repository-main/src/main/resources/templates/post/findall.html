@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>findall</title>
+</head>
+<body>
+    <div id="user_info" style="margin-bottom: 10px;"></div>
+    <div id="auth_area"></div>
+
+    <div style="margin-top: 20px;"> 
+        <table border="1" style="width:100%">
+            <thead>
+                <tr>
+                    <th>No.</th><th>Email</th><th>Title</th><th>Date</th><th>Edit</th>
+                </tr>
+            </thead>
+            <tbody id="post_list_body"></tbody>
+        </table>
+    </div>
+
+    <div id="pagination_area" style="margin-top:10px; display: flex; gap: 5px;"></div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const authArea = document.getElementById('auth_area');
+        const userInfo = document.getElementById('user_info');
+
+        fetch('/api/auth/status')
+            .then(res => res.json())
+            .then(data => {
+                if (data.isLoggedIn) {
+                    userInfo.innerText = "Welcome, " + data.email;
+                    authArea.innerHTML = `
+                        <button type="button" onclick="location.href='/post/write'">write</button>
+                        <button type="button" onclick="location.href='/member/logout'">Logout</button>
+                    `;
+                } else {
+                    userInfo.innerText = "";
+                    authArea.innerHTML = `
+                        <button type="button" onclick="location.href='/member/login'">Login</button>
+                    `;
+                }
+            });
+
+        function getPageFromUrl() {
+            const pathSegments = window.location.pathname.split('/');
+            const lastSegment = pathSegments[pathSegments.length - 1];
+            const page = parseInt(lastSegment);
+            return isNaN(page) ? 1 : page;
+        }
+
+        async function loadList(page = 1) {
+            try {
+                const res = await fetch(`/post/data/findall/${page}`);
+                const data = await res.json();
+                
+                const tbody = document.getElementById('post_list_body');
+                tbody.innerHTML = ''; 
+
+                if(!data.list || data.list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No post.</td></tr>';
+                    return;
+                }
+
+                data.list.forEach(post => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${post.postSeq}</td>
+                            <td>${post.email}</td>
+                            <td><a href="/post/find/${post.postSeq}">${post.title}</a></td>
+                            <td>${post.insertDt}</td>
+                            <td><button type="button" onclick="location.href='/post/edit/${post.postSeq}'">Edit</button></td>
+                        </tr>
+                    `;
+                });
+
+                renderPagination(data.totalCount, page);
+            } catch (err) {
+                console.error("Load error:", err);
+            }
+        }
+
+        function renderPagination(totalCount, currentPage) {
+            const area = document.getElementById('pagination_area');
+            area.innerHTML = '';
+            
+            const totalPages = Math.ceil(totalCount / 10);
+            const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
+            const endPage = Math.min(startPage + 4, totalPages);
+
+            if (startPage > 1) {
+                area.innerHTML += `<button onclick="location.href='/post/findall/${startPage - 1}'">Prev</button>`;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const activeStyle = (i === currentPage) ? 'style="font-weight:bold; background:#ccc;"' : '';
+                area.innerHTML += `<button ${activeStyle} onclick="location.href='/post/findall/${i}'">${i}</button>`;
+            }
+
+            if (endPage < totalPages) {
+                area.innerHTML += `<button onclick="location.href='/post/findall/${endPage + 1}'">Next</button>`;
+            }
+        }
+
+        loadList(getPageFromUrl());
+    });
+    </script>
+</body>
+</html>

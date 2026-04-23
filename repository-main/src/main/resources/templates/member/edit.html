@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Profile</title>
+</head>
+<body>
+    <h1>Edit Profile</h1>
+    <form action="/member/edit" method="post" name="editForm">
+        <p>
+            Email: <input id="email" type="text" name="email" value="" readonly />
+        </p>
+        <p>
+            New Password: <input id="password" type="password" name="password" placeholder="new password" required />
+        </p>
+        <button type="submit">Update Information</button>
+        <button type="button" onclick="location.href='/post/findall'">Cancel</button>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const emailInput = document.getElementById('email');
+
+            fetch('/api/auth/status')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.isLoggedIn) {
+                        emailInput.value = data.email;
+                    } else {
+                        alert("login required");
+                        location.href = "/member/login";
+                    }
+                });
+
+            document.getElementById('updateBtn').addEventListener('click', function() {
+                const formData = new URLSearchParams();
+                formData.append('email', emailInput.value);
+                formData.append('password', document.getElementById('password').value);
+
+                fetch('/member/edit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                })
+                .then(res => {
+                    if (res.ok) {
+                        alert("success");
+                        location.href = "/post/findall";
+                    } else {
+                        alert("failed");
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

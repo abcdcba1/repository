@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Withdraw</title>
+</head>
+<body>
+    <h1>Membership Withdrawal</h1>
+    <form action="/member/withdraw" method="post" name="withdrawForm" onsubmit="return confirm('delete your account?');">
+        <p>
+            Email: <input id="withdraw-email" type="text" name="email" readonly />
+        </p>
+        <p>
+            Confirm Password: <input id="password" type="password" name="password" placeholder="Enter password to confirm" required />
+        </p>
+        <button type="submit">Confirm Withdrawal</button>
+        <button type="button" onclick="location.href='/post/findall'">Cancel</button>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+        fetch('/api/auth/status')
+            .then(res => res.json())
+            .then(data => {
+                if (data.isLoggedIn) {
+                    document.getElementById('withdraw-email').value = data.email;
+                } else {
+                    alert("not logined");
+                    location.href = '/member/login';
+                }
+            });
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Post Detail</title>
+</head>
+<body>
+    <h1><a href="/post/findall">Main page</a></h1>
+    
+    <p>Posting Number : <span id="display_postSeq"></span></p>
+    <p>Email : <span id="display_email"></span></p>
+    <p>Title : <span id="display_title"></span></p>
+    <hr />
+    <div>
+        <div id="display_content" style="white-space: pre-wrap;"></div>
+    </div>
+    <hr />
+    <p>Inserted date : <span id="display_date"></span></p>
+
+    <div id="post_auth_options" style="display: none; gap: 10px;">
+        <button type="button" id="btn_post_edit">Edit Post</button>
+        <button type="button" id="btn_post_remove">Remove Post</button>
+    </div>
+
+    <hr />
+    
+    <h3>Comments</h3>
+    
+    <div id="comment_write_area" style="display: none;">
+        <input type="hidden" id="currentUserEmail" value="">
+        <input type="hidden" id="postSeq" value="">
+        <input type="text" id="commentContent" style="width:40%" placeholder="comment" />
+        <input type="button" id="btn_comment_add" value="reply" />
+    </div>
+    <div id="comment_guest_area" style="display: none;">
+        <p><a href="/member/login">Login</a> required</p>
+    </div>
+
+    <div id="comment_list"></div>
+
+    <div id="comment_pagination" style="margin-top: 10px; display: flex; gap: 5px;"></div>
+    
+    <script src="/js/auth.js"></script>
+
+    <script src="/js/post/load.js"></script>
+    <script src="/js/post/edit.js"></script>
+    <script src="/js/post/remove.js"></script>
+    
+    <script src="/js/comment/load.js"></script>
+    <script src="/js/comment/write.js"></script>
+    <script src="/js/comment/edit.js"></script>
+    <script src="/js/comment/remove.js"></script>
+<script>
+    let currentPostSeq = "";
+    let currentCommentPage = 1;
+
+    async function displayComments(page = 1) {
+        currentCommentPage = page;
+        await CommentLoadAPI.renderList(currentPostSeq, page);
+    }
+
+    document.addEventListener("DOMContentLoaded", async function() {
+        const pathSegments = window.location.pathname.split('/');
+        currentPostSeq = pathSegments[pathSegments.length - 1];
+
+        try {
+            const post = await PostLoadAPI.getDetail(currentPostSeq);
+            PostLoadAPI.renderDetail(post);
+            document.getElementById("postSeq").value = currentPostSeq;
+
+            const auth = await AuthAPI.getStatus();
+            if (auth.isLoggedIn) {
+                document.getElementById("currentUserEmail").value = auth.email;
+                document.getElementById("comment_write_area").style.display = "block";
+                
+                if (auth.email === post.email) {
+                    document.getElementById("post_auth_options").style.display = "flex";
+                    document.getElementById("btn_post_edit").onclick = () => PostEditAPI.goEditPage(currentPostSeq);
+                    document.getElementById("btn_post_remove").onclick = () => PostRemoveAPI.removePost(currentPostSeq, auth.email);
+                }
+            } else {
+                document.getElementById("comment_guest_area").style.display = "block";
+            }
+
+            await displayComments(1);
+
+            document.getElementById("btn_comment_add").onclick = async () => {
+                const content = document.getElementById("commentContent").value;
+                const email = document.getElementById("currentUserEmail").value;
+                if(!content.trim()) return alert("Enter comment");
+                if(await CommentWriteAPI.write(currentPostSeq, email, content)) {
+                    document.getElementById("commentContent").value = "";
+                    await displayComments(1);
+                }
+            };
+        } catch (e) { console.error(e); alert("Load Error"); }
+    });
+</script>
+</body>
+</html>
